@@ -1,127 +1,62 @@
-# 🏏 CricInsight — IPL Analytics Engine
-> Turning 330,000+ balls of IPL data into real cricket intelligence using MySQL.
+# CricInsight – IPL Analytics
 
----
+I played cricket for a few years before getting into data analytics. I used to hear players being rated by commentators or teammates, and sometimes the numbers told a different story. When I started learning SQL, I wanted to build something around cricket instead of another basic practice database.
 
-## 📌 Why I Built This
+CricInsight uses ball-by-ball IPL data to analyse player performance, bowling economy, team strategy and season trends. I used MySQL for the analysis and Power BI to present the results.
 
-I've played cricket all my life and grown up watching IPL every season.
-When I started learning SQL, everyone around me was building the same
-boring projects — sales dashboards, library systems, hospital databases.
+## Power BI dashboard preview
 
-I asked myself — why not build something I actually care about?
+![CricInsight dashboard](CricInsight_Dashboard-1.png)
 
-Cricket has 1.5 billion fans worldwide. Every match generates thousands
-of data points — every ball, every run, every wicket. Yet most people
-only look at the scoreboard. I wanted to go deeper.
+This is my original dashboard screenshot. It shows 1,076 match records, 330,642 delivery records and 17 seasons. These are the values displayed in that version, not independently verified totals. The SQL definitions and data-quality checks have since been revised, so the dashboard needs to be refreshed with the original data before using the numbers as final results.
 
-So I built CricInsight — an IPL analytics engine that answers questions
-even broadcasters and team analysts think about:
+## Dataset
 
-- Does winning the toss actually help?
-- Which batsmen are dangerous in death overs specifically?
-- Can a SQL formula predict Player of the Match?
+Source: [IPL Complete Dataset – Kaggle](https://www.kaggle.com/datasets/patrickb1912/ipl-complete-dataset-20082020).
 
-This project is my answer to all of that. Built with pure MySQL,
-no shortcuts, no drag-and-drop tools — just SQL and curiosity.
+The project uses two tables:
 
----
+- `matches`: match ID, season, teams, toss decision, venue, winner and Player of the Match.
+- `deliveries`: match ID, innings, over, batter, bowler, runs, extras and dismissal details.
 
+The tables are joined using `deliveries.match_id = matches.id`. Download the CSV files separately from the dataset source.
 
-## 📈 Dashboard Preview
-![CricInsight Dashboard](CricInsight_Dashboard-1.png)
+## Analysis
 
-
----
-
-## 📊 Dataset
-
-- **Source:** [IPL Complete Dataset 2008-2024 — Kaggle](https://www.kaggle.com/datasets/patrickb1912/ipl-complete-dataset-20082020)
-- **Tables:** `matches` (1,076 rows) and `deliveries` (330,642 rows)
-- **Coverage:** 13 IPL seasons, 19+ teams, 500+ players
-
----
-
-## 🔍 Key Insights That Surprised Me
-
-These are real findings from my queries — not textbook answers:
-
-| Insight | Finding |
+| Module | Questions explored |
 |---|---|
-| 🎯 Toss advantage | Teams choosing to **field first win 54%** of matches vs 45% batting first — chasing is king in T20 |
-| 🏃 Best chasing team | **Gujarat Titans** win **70%** of chases — most clinical chasing side in IPL history |
-| 🏟️ Home fortress | **KKR at Eden Gardens** — 45 wins, the most dominant home record in IPL |
-| ⚡ Death over destroyer | **PD Salt** has the highest death over strike rate of **218** — most dangerous in final overs |
-| 🧠 POTM model | My SQL prediction model correctly identified Player of the Match in **35.6%** of games — far better than random guessing |
-| 👑 All time king | **Virat Kohli** leads all time run scorers with **9,481 runs** — data confirms what every fan already knows |
+| [Data exploration](module0_data_exploration.sql) | How many matches, seasons and deliveries are in the data? Are there duplicate keys or unmatched records? |
+| [Batting](Module1_Batting.sql) | Who are the leading run scorers, which batters score quickly, and how do runs vary across seasons? |
+| [Bowling and phases](module2_bowling_advanced_batting.sql) | How does batting change between powerplay, middle and death overs? Which bowlers have a low economy rate? |
+| [Team strategy](Module3_Team_Strategy.sql) | How often do toss winners win? Which teams succeed when batting second? |
+| [Player of the Match](module4_potm.sql) | How closely does a simple performance score match the actual award? |
+| [Season trends and views](module5_season_trends_and_views.sql) | How does scoring change over seasons, and how can the summaries be reused in Power BI? |
 
----
+The team and batting summaries use the two regular innings. The chase query identifies the second-innings batting side rather than assuming the order of the team columns. Bowling economy uses legal balls and excludes byes and leg-byes charged as fielding extras.
 
-## 🏆 Highlight Feature — POTM Predictor
+### Player of the Match experiment
 
-This is the most unique part of CricInsight.
+I wanted to see how far a simple SQL formula could go before considering a more complex model.
 
-After every IPL match, someone decides who gets the Player of the Match
-award. But is that decision always data-driven? I built a scoring model
-in pure SQL to find out.
-
-**My formula:**
-Performance Score = (Runs × 1) + (Wickets × 25)
-
-**How it works:**
-- Calculate every player's score for each match
-- Rank players within each match using `RANK() OVER (PARTITION BY match_id)`
-- Compare my predicted winner vs actual `player_of_match`
-- Measure accuracy across all 1,107 matches
-
-**Result: 35.6% accuracy (394/1,107 matches)**
-
-For context — random guessing would give 5-10% accuracy.
-My simple formula with no machine learning beat that by 3-4x.
-
-The mismatches are equally interesting — they reveal cases where
-fielding, captaincy, or bowling economy influenced the award
-beyond just runs and wickets. That's a future improvement.
-
-## 📁 Project Structure
+```text
+Performance score = batting runs + (bowler-credited wickets × 25)
 ```
-cricinsight-ipl-sql/
-├── module0_data_exploration.sql    # Understanding the dataset
-├── module1_batting.sql             # Batting analytics
-├── module2_bowling_advanced_batting.sql  # Bowling + phase analysis
-├── module3_team_strategy.sql       # Toss, chasing, venue analysis
-├── module4_potm.sql                # POTM prediction model
-└── module5_season_trends_and_views.sql   # Trends + DB views
-```
----
 
-## 💡 SQL Concepts Used
+The query combines runs scored and wickets credited to each player, then ranks the players within a match. It selects one player per match using a consistent tie-break and compares the result against the recorded award.
 
-| Concept | Where Used |
-|---|---|
-| `SUM`, `COUNT`, `AVG` | Batting and bowling aggregates |
-| `SUM(CASE WHEN)` | Conditional counting — fours, sixes, wins |
-| `INNER JOIN` | Connecting deliveries with matches |
-| `HAVING` | Filtering players with enough data |
-| `RANK() OVER (PARTITION BY)` | Season rankings, POTM predictor |
-| `LAG() OVER (ORDER BY)` | Year-over-year trend comparison |
-| Chained CTEs | Multi-layer POTM prediction logic |
-| `CREATE VIEW` | Virtual tables for Power BI dashboard |
-| Backtick escaping | Handling reserved keyword `over` |
+This is a post-match scoring experiment, not a machine learning model or pre-match prediction. It does not account for fielding, match situation or bowling economy. The result needs to be recalculated on the original dataset after correcting wicket attribution and ranking ties.
 
----
+## Run the analysis
 
-## 🛠️ Tech Stack
+1. Use MySQL 8.0 and MySQL Workbench.
+2. Download `matches.csv` and `deliveries.csv` from the source above.
+3. Create a schema named `cricinsight` and import both CSV files as tables with the corresponding names. Use the original column names and numeric types for run, ball and wicket fields.
+4. Run `module0_data_exploration.sql` first. Check duplicate match IDs, duplicate delivery keys and unmatched records before aggregating any data.
+5. Run the remaining SQL modules in order. Module 5 creates the views used for analysis and reporting.
+6. Connect Power BI to the MySQL database and use the views, including `v_chase_summary`, to build or refresh the dashboard.
 
-- **Database:** MySQL 8.0
-- **IDE:** MySQL Workbench
-- **Visualization:** Power BI
-- **Version Control:** GitHub
+## SQL concepts used
 
----
+Aggregations, joins, conditional aggregation, common table expressions, `NULLIF`, filters with `HAVING`, `RANK()`, `ROW_NUMBER()`, `LAG()`, and reusable database views.
 
-## 👤 Author
-
-**Sujal Sakla**
-B.Tech CSE (Data Science) — Ramdeobaba University, Nagpur
-[LinkedIn](https://www.linkedin.com/in/sujalsakla) | [GitHub](https://github.com/SujalSakla)
+**Sujal Sakla** · B.Tech CSE (Data Science), Ramdeobaba University, Nagpur
